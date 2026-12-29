@@ -169,7 +169,7 @@ class OpenAirValveDevice extends Homey.Device {
         if (current() && eventEpoch === epoch) await this._updateValveReadiness();
       }).catch(error => this.error('Valve discovery/state processing failed:', error));
     };
-    await this.setUnavailable('Discovering valve control and position');
+    await this.setUnavailable(this.homey.__('errors.discovering_valve'));
     if (!current()) return;
 
     client.on('connected', () => {
@@ -177,7 +177,7 @@ class OpenAirValveDevice extends Homey.Device {
       epoch++;
       this._valveReady = false;
       this._uptimeJournalled = false;
-      this.setUnavailable('Discovering valve control and position').catch(this.error.bind(this));
+      this.setUnavailable(this.homey.__('errors.discovering_valve')).catch(this.error.bind(this));
       enqueue(async () => {
         this._resetValveMappings();
         const entities = client.getEntities();
@@ -250,7 +250,7 @@ class OpenAirValveDevice extends Homey.Device {
     const attempts = this._discoveryAttempts || 0;
     if (attempts >= ESPHOME.DISCOVERY_RETRIES) {
       this._journal('discovery_gave_up', { attempts });
-      this.setUnavailable(`Valve discovery incomplete after ${attempts} retries. Reconnect or repair the device.`)
+      this.setUnavailable(this.homey.__('errors.incomplete_valve'))
         .catch(this.error.bind(this));
       return;
     }
@@ -596,7 +596,7 @@ class OpenAirValveDevice extends Homey.Device {
     // Binary control only: true = open, false = closed.
     this.registerCapabilityListener('onoff', async (isOpen) => {
       if (typeof isOpen !== 'boolean') {
-        throw new Error('Valve state must be boolean');
+        throw new Error(this.homey.__('errors.invalid_valve_state'));
       }
       if (!this.client || !this.client.connected) {
         throw new Error(this.homey.__('errors.not_connected'));

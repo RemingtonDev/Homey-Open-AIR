@@ -1,9 +1,9 @@
 {
   "type": "number",
   "title": {
-    "en": "RPM",
+    "en": "Fan RPM",
     "nl": "Toerental",
-    "fr": "Régime"
+    "fr": "Vitesse de rotation"
   },
   "getable": true,
   "setable": false,

@@ -1,8 +1,8 @@
 {
   "type": "number",
   "title": {
-    "en": "NOx Index",
-    "nl": "NOx Index",
+    "en": "NOx index",
+    "nl": "NOx-index",
     "fr": "Indice NOx"
   },
   "getable": true,

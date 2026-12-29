@@ -1,8 +1,8 @@
 {
   "name": {
     "en": "Open AIR Valve",
-    "nl": "Open AIR Klep",
-    "fr": "Open AIR Vanne"
+    "nl": "Open AIR Valve",
+    "fr": "Open AIR Valve"
   },
   "class": "other",
   "capabilities": [
@@ -14,7 +14,7 @@
       "title": {
         "en": "Valve",
         "nl": "Klep",
-        "fr": "Vanne"
+        "fr": "Clapet"
       },
       "quickAction": true
     },
@@ -58,12 +58,12 @@
   "settings": [
     {
       "type": "group",
-      "label": { "en": "Display", "nl": "Weergave", "fr": "Affichage" },
+      "label": { "en": "Decimal places", "nl": "Aantal decimalen", "fr": "Nombre de décimales" },
       "children": [
         {
           "id": "temperature_decimals",
           "type": "dropdown",
-          "label": { "en": "Temperature Decimals", "nl": "Temperatuur decimalen", "fr": "Décimales température" },
+          "label": { "en": "Temperature", "nl": "Temperatuur", "fr": "Température" },
           "value": "1",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -74,7 +74,7 @@
         {
           "id": "humidity_decimals",
           "type": "dropdown",
-          "label": { "en": "Humidity Decimals", "nl": "Vochtigheid decimalen", "fr": "Décimales humidité" },
+          "label": { "en": "Humidity", "nl": "Luchtvochtigheid", "fr": "Humidité" },
           "value": "1",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -85,7 +85,7 @@
         {
           "id": "voc_decimals",
           "type": "dropdown",
-          "label": { "en": "VOC Index Decimals", "nl": "VOC Index decimalen", "fr": "Décimales indice COV" },
+          "label": { "en": "VOC index", "nl": "VOC-index", "fr": "Indice COV" },
           "value": "0",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -96,7 +96,7 @@
         {
           "id": "nox_decimals",
           "type": "dropdown",
-          "label": { "en": "NOx Index Decimals", "nl": "NOx Index decimalen", "fr": "Décimales indice NOx" },
+          "label": { "en": "NOx index", "nl": "NOx-index", "fr": "Indice NOx" },
           "value": "0",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -113,15 +113,15 @@
         {
           "id": "host",
           "type": "text",
-          "label": { "en": "IP Address", "nl": "IP-adres", "fr": "Adresse IP" },
-          "hint": { "en": "The IP address of your Open AIR Valve", "nl": "Het IP-adres van je Open AIR Klep", "fr": "L'adresse IP de votre Open AIR Vanne" },
+          "label": { "en": "IP address or hostname", "nl": "IP-adres of hostnaam", "fr": "Adresse IP ou nom d’hôte" },
+          "hint": { "en": "Enter the local address without http:// or https://.", "nl": "Voer het lokale adres in zonder http:// of https://.", "fr": "Saisissez l’adresse locale sans http:// ni https://." },
           "value": ""
         },
         {
           "id": "port",
           "type": "number",
           "label": { "en": "Port", "nl": "Poort", "fr": "Port" },
-          "hint": { "en": "API port (default: 6053)", "nl": "API poort (standaard: 6053)", "fr": "Port API (par défaut : 6053)" },
+          "hint": { "en": "The default ESPHome API port is 6053.", "nl": "De standaardpoort voor de ESPHome-API is 6053.", "fr": "Le port par défaut de l’API ESPHome est le 6053." },
           "value": 6053,
           "min": 1,
           "max": 65535
@@ -129,15 +129,15 @@
         {
           "id": "encryptionKey",
           "type": "password",
-          "label": { "en": "Encryption Key", "nl": "Encryptiesleutel", "fr": "Clé de chiffrement" },
-          "hint": { "en": "Found in your ESPHome YAML under api: encryption: key:", "nl": "Te vinden in je ESPHome YAML onder api: encryption: key:", "fr": "Disponible dans votre fichier YAML ESPHome sous api: encryption: key:" },
+          "label": { "en": "Encryption key", "nl": "Encryptiesleutel", "fr": "Clé de chiffrement" },
+          "hint": { "en": "See api → encryption → key in your ESPHome YAML file.", "nl": "Zie api → encryption → key in je ESPHome-configuratie.", "fr": "Dans le fichier YAML ESPHome, consultez api → encryption → key." },
           "value": ""
         },
         {
           "id": "password",
           "type": "password",
-          "label": { "en": "Password (legacy)", "nl": "Wachtwoord (verouderd)", "fr": "Mot de passe (ancien)" },
-          "hint": { "en": "For older ESPHome versions using api: password:", "nl": "Voor oudere ESPHome versies met api: password:", "fr": "Pour les anciennes versions ESPHome utilisant api: password:" },
+          "label": { "en": "API password (older devices)", "nl": "API-wachtwoord (oudere apparaten)", "fr": "Mot de passe de l’API (anciens appareils)" },
+          "hint": { "en": "Only if your ESPHome configuration includes api → password.", "nl": "Alleen als je ESPHome-configuratie api → password bevat.", "fr": "Uniquement si la configuration ESPHome contient api → password." },
           "value": ""
         }
       ]

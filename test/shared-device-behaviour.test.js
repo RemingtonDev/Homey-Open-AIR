@@ -60,7 +60,7 @@ for (const [label, Driver] of [['Mini', MiniDevice], ['Valve', ValveDevice]]) {
     const { device, options } = createDevice(Driver);
     await device._mapEntity(sensor('Sensor 2 Humidity', 1));
     assert.deepEqual(options, [
-      ['measure_humidity.2', title('Humidity', 'Vochtigheid', 'Humidité', 2)],
+      ['measure_humidity.2', title('Humidity', 'Luchtvochtigheid', 'Humidité', 2)],
     ]);
   });
 

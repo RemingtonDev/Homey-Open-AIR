@@ -1,18 +1,18 @@
 {
   "title": {
-    "en": "Adjust fan speed based on humidity",
-    "nl": "Pas ventilatorsnelheid aan op basis van vochtigheid",
-    "fr": "Ajuster la vitesse du ventilateur selon l'humidité"
+    "en": "Set fan speed by humidity",
+    "nl": "Stel de ventilatorsnelheid in op basis van de luchtvochtigheid",
+    "fr": "Régler la vitesse selon l’humidité"
   },
   "titleFormatted": {
-    "en": "Adjust fan speed based on humidity (high [[high_humidity]]% → [[high_speed]]%, medium [[medium_humidity]]% → [[medium_speed]]%, low → [[low_speed]]%)",
-    "nl": "Pas ventilatorsnelheid aan op basis van vochtigheid (hoog [[high_humidity]]% → [[high_speed]]%, midden [[medium_humidity]]% → [[medium_speed]]%, laag → [[low_speed]]%)",
-    "fr": "Ajuster la vitesse selon l'humidité (haute [[high_humidity]]% → [[high_speed]]%, moyenne [[medium_humidity]]% → [[medium_speed]]%, basse → [[low_speed]]%)"
+    "en": "Set speed to [[high_speed]]% from [[high_humidity]]% humidity, [[medium_speed]]% from [[medium_humidity]]%, otherwise [[low_speed]]%",
+    "nl": "Stel de snelheid in op [[high_speed]]% vanaf [[high_humidity]]% luchtvochtigheid, [[medium_speed]]% vanaf [[medium_humidity]]% en anders [[low_speed]]%",
+    "fr": "Régler la vitesse à [[high_speed]] % dès [[high_humidity]] % d’humidité, à [[medium_speed]] % dès [[medium_humidity]] %, sinon à [[low_speed]] %"
   },
   "hint": {
-    "en": "Reads the device's current humidity and sets fan speed based on thresholds.",
-    "nl": "Leest de huidige luchtvochtigheid en past de ventilatorsnelheid aan op basis van drempels.",
-    "fr": "Lit l'humidité actuelle de l'appareil et règle la vitesse du ventilateur selon les seuils."
+    "en": "Uses the highest current humidity reading and pauses automatic fan control for 30 minutes.",
+    "nl": "Gebruikt de hoogste actuele luchtvochtigheid en pauzeert de automatische ventilatorregeling 30 minuten.",
+    "fr": "Utilise le taux d’humidité le plus élevé mesuré actuellement et suspend la ventilation automatique pendant 30 minutes."
   },
   "args": [
     {
@@ -24,11 +24,11 @@
       "type": "number",
       "name": "high_humidity",
       "title": {
-        "en": "High humidity threshold (%)",
-        "nl": "Hoge vochtigheidsdrempel (%)",
-        "fr": "Seuil d'humidité haute (%)"
+        "en": "Upper humidity threshold (%)",
+        "nl": "Bovenste drempel voor luchtvochtigheid (%)",
+        "fr": "Seuil supérieur d’humidité (%)"
       },
-      "placeholder": { "en": "75" },
+      "placeholder": { "en": "75", "nl": "75", "fr": "75" },
       "min": 0,
       "max": 100,
       "step": 1
@@ -37,11 +37,11 @@
       "type": "number",
       "name": "medium_humidity",
       "title": {
-        "en": "Medium humidity threshold (%)",
-        "nl": "Middelhoge vochtigheidsdrempel (%)",
-        "fr": "Seuil d'humidité moyenne (%)"
+        "en": "Lower humidity threshold (%)",
+        "nl": "Onderste drempel voor luchtvochtigheid (%)",
+        "fr": "Seuil inférieur d’humidité (%)"
       },
-      "placeholder": { "en": "55" },
+      "placeholder": { "en": "55", "nl": "55", "fr": "55" },
       "min": 0,
       "max": 100,
       "step": 1
@@ -50,11 +50,11 @@
       "type": "number",
       "name": "high_speed",
       "title": {
-        "en": "Fan speed at high humidity (%)",
-        "nl": "Ventilatorsnelheid bij hoge vochtigheid (%)",
-        "fr": "Vitesse du ventilateur en humidité haute (%)"
+        "en": "Speed at high humidity (%)",
+        "nl": "Snelheid bij hoge luchtvochtigheid (%)",
+        "fr": "Vitesse en cas de forte humidité (%)"
       },
-      "placeholder": { "en": "100" },
+      "placeholder": { "en": "100", "nl": "100", "fr": "100" },
       "min": 0,
       "max": 100,
       "step": 1
@@ -63,11 +63,11 @@
       "type": "number",
       "name": "medium_speed",
       "title": {
-        "en": "Fan speed at medium humidity (%)",
-        "nl": "Ventilatorsnelheid bij middelhoge vochtigheid (%)",
-        "fr": "Vitesse du ventilateur en humidité moyenne (%)"
+        "en": "Speed between thresholds (%)",
+        "nl": "Snelheid tussen de drempels (%)",
+        "fr": "Vitesse entre les deux seuils (%)"
       },
-      "placeholder": { "en": "60" },
+      "placeholder": { "en": "60", "nl": "60", "fr": "60" },
       "min": 0,
       "max": 100,
       "step": 1
@@ -76,11 +76,11 @@
       "type": "number",
       "name": "low_speed",
       "title": {
-        "en": "Fan speed below medium humidity (%)",
-        "nl": "Ventilatorsnelheid onder middelhoge vochtigheid (%)",
-        "fr": "Vitesse du ventilateur sous humidité moyenne (%)"
+        "en": "Speed at low humidity (%)",
+        "nl": "Snelheid bij lage luchtvochtigheid (%)",
+        "fr": "Vitesse en cas de faible humidité (%)"
       },
-      "placeholder": { "en": "25" },
+      "placeholder": { "en": "25", "nl": "25", "fr": "25" },
       "min": 0,
       "max": 100,
       "step": 1

@@ -12,9 +12,9 @@
     "fr": "Open AIR"
   },
   "description": {
-    "en": "Control your Open AIR ventilation devices",
-    "nl": "Bedien je Open AIR ventilatie-apparaten",
-    "fr": "Contrôlez vos appareils de ventilation Open AIR"
+    "en": "Set the fan speed and choose which rooms to ventilate",
+    "nl": "Regel de ventilatorsnelheid en kies welke kamers je ventileert",
+    "fr": "Réglez la vitesse du ventilateur et choisissez les pièces à ventiler"
   },
   "category": [
     "climate"
@@ -54,7 +54,7 @@
     "fr": [
       "ventilation",
       "ventilateur",
-      "vanne",
+      "clapet",
       "qualité de l'air",
       "esphome",
       "open air",

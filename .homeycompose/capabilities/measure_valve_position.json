@@ -1,9 +1,9 @@
 {
   "type": "number",
   "title": {
-    "en": "Valve Position",
-    "nl": "Kleppositie",
-    "fr": "Position de la vanne"
+    "en": "Valve position",
+    "nl": "Klepstand",
+    "fr": "Position du clapet"
   },
   "getable": true,
   "setable": false,

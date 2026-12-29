@@ -81,8 +81,8 @@
     "fr": "Un appareil qui ne répond plus tout en paraissant connecté est désormais détecté en trois minutes environ et reconnecté automatiquement. Auparavant, une vanne pouvait rester injoignable pendant des heures sans que rien ne le signale et manquer des commandes. Les accents manquants des textes français ont été ajoutés."
   },
   "1.4.8": {
-    "en": "The Mini and Valve now reconnect automatically after long outages, even if they were offline when the app started. A failed command no longer blocks later commands. The new App Store image shows both devices.",
-    "nl": "De Mini en Valve maken na een lange onderbreking automatisch opnieuw verbinding, ook als ze bij het starten van de app offline waren. Een mislukte opdracht blokkeert volgende opdrachten niet meer. De nieuwe afbeelding in de App Store toont beide apparaten.",
-    "fr": "Le Mini et la Valve se reconnectent automatiquement après une longue coupure, même s’ils étaient hors ligne au démarrage de l’application. Une commande qui échoue ne bloque plus les suivantes. La nouvelle image de l’App Store présente les deux appareils."
+    "en": "The app no longer gives up after ten connection attempts. It also retries if a device is offline at startup. A failed command no longer blocks the next one.",
+    "nl": "De app stopt niet meer na tien verbindingspogingen en probeert het ook opnieuw als een apparaat bij het opstarten offline is. Een mislukte opdracht blokkeert de volgende niet meer.",
+    "fr": "L’application ne s’arrête plus après dix tentatives de connexion. Elle réessaie aussi si un appareil est hors ligne au démarrage. Si une commande échoue, elle ne bloque plus la suivante."
   }
 }

@@ -1,13 +1,13 @@
 {
   "title": {
-    "en": "Open valve fully",
-    "nl": "Open klep volledig",
-    "fr": "Ouvrir la vanne complètement"
+    "en": "Open the valve",
+    "nl": "Open de klep",
+    "fr": "Ouvrir le clapet"
   },
   "hint": {
-    "en": "Opens the valve.",
-    "nl": "Opent de klep.",
-    "fr": "Ouvre la vanne."
+    "en": "Opens the valve fully.",
+    "nl": "Opent de klep helemaal.",
+    "fr": "Ouvre complètement le clapet."
   },
   "args": [
     {

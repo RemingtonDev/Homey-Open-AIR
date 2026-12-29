@@ -1,13 +1,13 @@
 {
   "title": {
-    "en": "Close valve",
-    "nl": "Sluit klep",
-    "fr": "Fermer la vanne"
+    "en": "Close the valve",
+    "nl": "Sluit de klep",
+    "fr": "Fermer le clapet"
   },
   "hint": {
-    "en": "Closes the valve.",
-    "nl": "Sluit de klep.",
-    "fr": "Ferme la vanne."
+    "en": "Closes the valve fully.",
+    "nl": "Sluit de klep helemaal.",
+    "fr": "Ferme complètement le clapet."
   },
   "args": [
     {

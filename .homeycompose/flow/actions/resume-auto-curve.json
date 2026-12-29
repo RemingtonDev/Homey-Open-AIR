@@ -1,13 +1,13 @@
 {
   "title": {
-    "en": "Resume auto fan curve",
-    "nl": "Hervat automatische ventilatorcurve",
-    "fr": "Reprendre la courbe auto ventilateur"
+    "en": "Resume automatic fan control",
+    "nl": "Hervat de automatische ventilatorregeling",
+    "fr": "Reprendre la ventilation automatique"
   },
   "hint": {
-    "en": "Clears any manual override and lets the auto fan curve resume immediately.",
-    "nl": "Wist handmatige override en laat de automatische ventilatorcurve direct hervatten.",
-    "fr": "Efface le mode manuel et reprend immédiatement la courbe automatique du ventilateur."
+    "en": "If automatic control is enabled, fan speed follows the next humidity check.",
+    "nl": "Als de automatische regeling aanstaat, bepaalt de volgende vochtmeting de ventilatorsnelheid.",
+    "fr": "Si la ventilation automatique est activée, la prochaine mesure d’humidité déterminera la vitesse du ventilateur."
   },
   "args": [
     {

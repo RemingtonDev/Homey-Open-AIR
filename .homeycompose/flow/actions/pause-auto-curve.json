@@ -1,13 +1,13 @@
 {
   "title": {
-    "en": "Pause auto fan curve",
-    "nl": "Pauzeer automatische ventilatorcurve",
-    "fr": "Mettre en pause la courbe auto ventilateur"
+    "en": "Pause automatic fan control",
+    "nl": "Pauzeer de automatische ventilatorregeling",
+    "fr": "Suspendre la ventilation automatique"
   },
   "hint": {
-    "en": "Pauses the auto fan curve indefinitely until resumed.",
-    "nl": "Pauzeert de automatische ventilatorcurve voor onbepaalde tijd tot deze wordt hervat.",
-    "fr": "Met en pause la courbe automatique du ventilateur indéfiniment jusqu'à la reprise."
+    "en": "Stops automatic speed adjustments without switching off the fan.",
+    "nl": "Pauzeert de automatische snelheidsregeling zonder de ventilator uit te schakelen.",
+    "fr": "Suspend le réglage automatique de la vitesse sans arrêter le ventilateur."
   },
   "args": [
     {

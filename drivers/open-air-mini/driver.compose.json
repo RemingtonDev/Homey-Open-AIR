@@ -13,7 +13,7 @@
   "capabilitiesOptions": {
     "dim": {
       "title": {
-        "en": "Fan Speed",
+        "en": "Fan speed",
         "nl": "Ventilatorsnelheid",
         "fr": "Vitesse du ventilateur"
       },
@@ -69,12 +69,12 @@
   "settings": [
     {
       "type": "group",
-      "label": { "en": "Display", "nl": "Weergave", "fr": "Affichage" },
+      "label": { "en": "Decimal places", "nl": "Aantal decimalen", "fr": "Nombre de décimales" },
       "children": [
         {
           "id": "rpm_decimals",
           "type": "dropdown",
-          "label": { "en": "RPM Decimals", "nl": "Toerental decimalen", "fr": "Décimales RPM" },
+          "label": { "en": "Fan RPM", "nl": "Toerental", "fr": "Vitesse de rotation" },
           "value": "0",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -85,7 +85,7 @@
         {
           "id": "temperature_decimals",
           "type": "dropdown",
-          "label": { "en": "Temperature Decimals", "nl": "Temperatuur decimalen", "fr": "Décimales température" },
+          "label": { "en": "Temperature", "nl": "Temperatuur", "fr": "Température" },
           "value": "1",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -96,7 +96,7 @@
         {
           "id": "humidity_decimals",
           "type": "dropdown",
-          "label": { "en": "Humidity Decimals", "nl": "Vochtigheid decimalen", "fr": "Décimales humidité" },
+          "label": { "en": "Humidity", "nl": "Luchtvochtigheid", "fr": "Humidité" },
           "value": "1",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -107,7 +107,7 @@
         {
           "id": "voc_decimals",
           "type": "dropdown",
-          "label": { "en": "VOC Index Decimals", "nl": "VOC Index decimalen", "fr": "Décimales indice COV" },
+          "label": { "en": "VOC index", "nl": "VOC-index", "fr": "Indice COV" },
           "value": "0",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -118,7 +118,7 @@
         {
           "id": "nox_decimals",
           "type": "dropdown",
-          "label": { "en": "NOx Index Decimals", "nl": "NOx Index decimalen", "fr": "Décimales indice NOx" },
+          "label": { "en": "NOx index", "nl": "NOx-index", "fr": "Indice NOx" },
           "value": "0",
           "values": [
             { "id": "0", "label": { "en": "0", "nl": "0", "fr": "0" } },
@@ -130,20 +130,20 @@
     },
     {
       "type": "group",
-      "label": { "en": "Auto Fan Curve", "nl": "Automatische ventilatorcurve", "fr": "Courbe auto ventilateur" },
+      "label": { "en": "Automatic fan control", "nl": "Automatische ventilatorregeling", "fr": "Ventilation automatique" },
       "children": [
         {
           "id": "auto_curve_enabled",
           "type": "checkbox",
-          "label": { "en": "Enabled", "nl": "Ingeschakeld", "fr": "Activé" },
-          "hint": { "en": "Checks humidity every 30 seconds and sets fan speed using the thresholds below. Any manual change (slider, on/off, or flow) pauses the curve for 30 minutes. Use the 'Pause/Resume auto fan curve' flow actions for manual control.", "nl": "Controleert elke 30 seconden de vochtigheid en stelt de ventilatorsnelheid in op basis van onderstaande drempels. Elke handmatige wijziging (schuifregelaar, aan/uit of flow) pauzeert de curve voor 30 minuten. Gebruik de 'Pauzeer/Hervat automatische ventilatorcurve' flow-acties voor handmatige bediening.", "fr": "Vérifie l'humidité toutes les 30 secondes et règle la vitesse selon les seuils ci-dessous. Tout changement manuel (curseur, on/off ou flow) met la courbe en pause pendant 30 minutes. Utilisez les actions de flow 'Pause/Reprise courbe auto' pour un contrôle manuel." },
+          "label": { "en": "Adjust speed by humidity", "nl": "Pas de snelheid aan de luchtvochtigheid aan", "fr": "Adapter la vitesse à l’humidité" },
+          "hint": { "en": "Checks humidity every 30 seconds. Changing the speed or switching the fan on or off pauses automatic control for 30 minutes.", "nl": "Controleert de luchtvochtigheid elke 30 seconden. Als je de snelheid wijzigt of de ventilator aan- of uitzet, pauzeert de automatische regeling 30 minuten.", "fr": "Vérifie l’humidité toutes les 30 secondes. Si vous modifiez la vitesse, allumez ou éteignez le ventilateur, la ventilation automatique se met en pause pendant 30 minutes." },
           "value": true
         },
         {
           "id": "auto_curve_high_humidity",
           "type": "number",
-          "label": { "en": "High humidity threshold (%)", "nl": "Hoge vochtigheidsdrempel (%)", "fr": "Seuil d'humidité haute (%)" },
-          "hint": { "en": "Fan runs at high speed when humidity reaches this level", "nl": "Ventilator draait op hoge snelheid wanneer de vochtigheid dit niveau bereikt", "fr": "Le ventilateur tourne à vitesse haute lorsque l'humidité atteint ce niveau" },
+          "label": { "en": "Upper humidity threshold (%)", "nl": "Bovenste drempel voor luchtvochtigheid (%)", "fr": "Seuil supérieur d’humidité (%)" },
+          "hint": { "en": "Choose a value above the lower threshold.", "nl": "Kies een waarde boven de onderste drempel.", "fr": "Choisissez une valeur supérieure au seuil inférieur." },
           "value": 75,
           "min": 0,
           "max": 100,
@@ -152,8 +152,8 @@
         {
           "id": "auto_curve_medium_humidity",
           "type": "number",
-          "label": { "en": "Medium humidity threshold (%)", "nl": "Middelhoge vochtigheidsdrempel (%)", "fr": "Seuil d'humidité moyenne (%)" },
-          "hint": { "en": "Fan runs at medium speed when humidity is between this and the high threshold", "nl": "Ventilator draait op gemiddelde snelheid wanneer de vochtigheid tussen dit en de hoge drempel ligt", "fr": "Le ventilateur tourne à vitesse moyenne lorsque l'humidité est entre ce seuil et le seuil haut" },
+          "label": { "en": "Lower humidity threshold (%)", "nl": "Onderste drempel voor luchtvochtigheid (%)", "fr": "Seuil inférieur d’humidité (%)" },
+          "hint": { "en": "Choose a value below the upper threshold.", "nl": "Kies een waarde onder de bovenste drempel.", "fr": "Choisissez une valeur inférieure au seuil supérieur." },
           "value": 55,
           "min": 0,
           "max": 100,
@@ -162,8 +162,8 @@
         {
           "id": "auto_curve_high_speed",
           "type": "number",
-          "label": { "en": "Fan speed at high humidity (%)", "nl": "Ventilatorsnelheid bij hoge vochtigheid (%)", "fr": "Vitesse à humidité haute (%)" },
-          "hint": { "en": "Fan speed when humidity is at or above the high threshold", "nl": "Ventilatorsnelheid wanneer de vochtigheid op of boven de hoge drempel is", "fr": "Vitesse du ventilateur lorsque l'humidité atteint ou dépasse le seuil haut" },
+          "label": { "en": "Speed at high humidity (%)", "nl": "Snelheid bij hoge luchtvochtigheid (%)", "fr": "Vitesse en cas de forte humidité (%)" },
+          "hint": { "en": "Applies at or above the upper threshold.", "nl": "Geldt vanaf de bovenste drempel.", "fr": "S’applique dès que l’humidité atteint le seuil supérieur." },
           "value": 100,
           "min": 0,
           "max": 100,
@@ -172,8 +172,8 @@
         {
           "id": "auto_curve_medium_speed",
           "type": "number",
-          "label": { "en": "Fan speed at medium humidity (%)", "nl": "Ventilatorsnelheid bij middelhoge vochtigheid (%)", "fr": "Vitesse à humidité moyenne (%)" },
-          "hint": { "en": "Fan speed when humidity is between the medium and high thresholds", "nl": "Ventilatorsnelheid wanneer de vochtigheid tussen de middelhoge en hoge drempel ligt", "fr": "Vitesse du ventilateur lorsque l'humidité est entre les seuils moyen et haut" },
+          "label": { "en": "Speed between thresholds (%)", "nl": "Snelheid tussen de drempels (%)", "fr": "Vitesse entre les deux seuils (%)" },
+          "hint": { "en": "Applies from the lower threshold up to the upper threshold.", "nl": "Geldt vanaf de onderste drempel tot aan de bovenste.", "fr": "S’applique dès le seuil inférieur et jusqu’au seuil supérieur exclu." },
           "value": 60,
           "min": 0,
           "max": 100,
@@ -182,8 +182,8 @@
         {
           "id": "auto_curve_low_speed",
           "type": "number",
-          "label": { "en": "Fan speed below medium humidity (%)", "nl": "Ventilatorsnelheid onder middelhoge vochtigheid (%)", "fr": "Vitesse sous humidité moyenne (%)" },
-          "hint": { "en": "Fan speed when humidity is below the medium threshold", "nl": "Ventilatorsnelheid wanneer de vochtigheid onder de middelhoge drempel ligt", "fr": "Vitesse du ventilateur lorsque l'humidité est sous le seuil moyen" },
+          "label": { "en": "Speed at low humidity (%)", "nl": "Snelheid bij lage luchtvochtigheid (%)", "fr": "Vitesse en cas de faible humidité (%)" },
+          "hint": { "en": "Applies below the lower threshold.", "nl": "Geldt onder de onderste drempel.", "fr": "S’applique en dessous du seuil inférieur." },
           "value": 25,
           "min": 0,
           "max": 100,
@@ -198,15 +198,15 @@
         {
           "id": "host",
           "type": "text",
-          "label": { "en": "IP Address", "nl": "IP-adres", "fr": "Adresse IP" },
-          "hint": { "en": "The IP address of your Open AIR Mini", "nl": "Het IP-adres van je Open AIR Mini", "fr": "L'adresse IP de votre Open AIR Mini" },
+          "label": { "en": "IP address or hostname", "nl": "IP-adres of hostnaam", "fr": "Adresse IP ou nom d’hôte" },
+          "hint": { "en": "Enter the local address without http:// or https://.", "nl": "Voer het lokale adres in zonder http:// of https://.", "fr": "Saisissez l’adresse locale sans http:// ni https://." },
           "value": ""
         },
         {
           "id": "port",
           "type": "number",
           "label": { "en": "Port", "nl": "Poort", "fr": "Port" },
-          "hint": { "en": "API port (default: 6053)", "nl": "API poort (standaard: 6053)", "fr": "Port API (par défaut : 6053)" },
+          "hint": { "en": "The default ESPHome API port is 6053.", "nl": "De standaardpoort voor de ESPHome-API is 6053.", "fr": "Le port par défaut de l’API ESPHome est le 6053." },
           "value": 6053,
           "min": 1,
           "max": 65535
@@ -214,15 +214,15 @@
         {
           "id": "encryptionKey",
           "type": "password",
-          "label": { "en": "Encryption Key", "nl": "Encryptiesleutel", "fr": "Clé de chiffrement" },
-          "hint": { "en": "Found in your ESPHome YAML under api: encryption: key:", "nl": "Te vinden in je ESPHome YAML onder api: encryption: key:", "fr": "Disponible dans votre fichier YAML ESPHome sous api: encryption: key:" },
+          "label": { "en": "Encryption key", "nl": "Encryptiesleutel", "fr": "Clé de chiffrement" },
+          "hint": { "en": "See api → encryption → key in your ESPHome YAML file.", "nl": "Zie api → encryption → key in je ESPHome-configuratie.", "fr": "Dans le fichier YAML ESPHome, consultez api → encryption → key." },
           "value": ""
         },
         {
           "id": "password",
           "type": "password",
-          "label": { "en": "Password (legacy)", "nl": "Wachtwoord (verouderd)", "fr": "Mot de passe (ancien)" },
-          "hint": { "en": "For older ESPHome versions using api: password:", "nl": "Voor oudere ESPHome versies met api: password:", "fr": "Pour les anciennes versions ESPHome utilisant api: password:" },
+          "label": { "en": "API password (older devices)", "nl": "API-wachtwoord (oudere apparaten)", "fr": "Mot de passe de l’API (anciens appareils)" },
+          "hint": { "en": "Only if your ESPHome configuration includes api → password.", "nl": "Alleen als je ESPHome-configuratie api → password bevat.", "fr": "Uniquement si la configuration ESPHome contient api → password." },
           "value": ""
         }
       ]

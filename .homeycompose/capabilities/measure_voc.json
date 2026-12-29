@@ -1,8 +1,8 @@
 {
   "type": "number",
   "title": {
-    "en": "VOC Index",
-    "nl": "VOC Index",
+    "en": "VOC index",
+    "nl": "VOC-index",
     "fr": "Indice COV"
   },
   "getable": true,

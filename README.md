@@ -17,9 +17,7 @@ The [Open AIR](https://github.com/Flamingo-tech/Open-AIR) project provides open-
 
 **Buy on Tindie**: [Open AIR Mini](https://www.tindie.com/products/theflamingo/open-air-mini/) | [Open AIR Valve](https://www.tindie.com/products/theflamingo/open-air-valve/)
 
-## Why this app?
-
-As a proud owner of an Open AIR Mini and starting to fiddle with Homey, I wanted to see if I could build a modern, dedicated app that would enable the integration without relying on the generic ESPHome app for Homey, which is barely maintained anymore — its original developer no longer owns a Homey. This app talks directly to the Open AIR Mini over the ESPHome native API, with auto-discovery, sensor auto-detection, and support for both modern encryption and legacy authentication.
+The app discovers devices on your local network and connects to them over the ESPHome native API. You can also enter an IP address or hostname during setup.
 
 ## Features
 
@@ -40,13 +38,13 @@ As a proud owner of an Open AIR Mini and starting to fiddle with Homey, I wanted
 
 - Open / close valve
 - Binary Open / Closed control only
-- Monitor live Open / Closed status from the homing sensor
+- Check whether the valve is open or closed using position and closed switch feedback
 - Re-home valve (button entity)
 - Flow card actions: open, close, re-home
 
 ## Setup
 
-1. Add the Open AIR Mini device in Homey
+1. Choose Open AIR Mini or Open AIR Valve in Homey
 2. Select your device from the discovered list, or enter the IP address manually
 3. Enter your ESPHome encryption key or password (if configured)
 4. The device will be added to your Homey

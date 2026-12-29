@@ -1,29 +1,29 @@
 {
   "type": "boolean",
   "title": {
-    "en": "Valve Status",
+    "en": "Valve status",
     "nl": "Klepstatus",
-    "fr": "État de la vanne"
+    "fr": "État du clapet"
   },
   "titleTrue": {
     "en": "Closed",
     "nl": "Gesloten",
-    "fr": "Fermée"
+    "fr": "Fermé"
   },
   "titleFalse": {
     "en": "Open",
     "nl": "Open",
-    "fr": "Ouverte"
+    "fr": "Ouvert"
   },
   "insightsTitleTrue": {
     "en": "Valve closed",
     "nl": "Klep gesloten",
-    "fr": "Vanne fermée"
+    "fr": "Clapet fermé"
   },
   "insightsTitleFalse": {
     "en": "Valve opened",
     "nl": "Klep geopend",
-    "fr": "Vanne ouverte"
+    "fr": "Clapet ouvert"
   },
   "getable": true,
   "setable": false,
