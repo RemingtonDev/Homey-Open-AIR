@@ -79,5 +79,10 @@
     "en": "A device that stops responding while still appearing connected is now detected within about three minutes and reconnected automatically. Before, a valve could stay silently unreachable for hours and miss commands. French texts now have their missing accents.",
     "nl": "Een apparaat dat niet meer reageert maar verbonden lijkt, wordt nu binnen ongeveer drie minuten gedetecteerd en automatisch opnieuw verbonden. Voorheen kon een klep urenlang onopgemerkt onbereikbaar blijven en opdrachten missen. Franse teksten hebben nu hun ontbrekende accenten.",
     "fr": "Un appareil qui ne répond plus tout en paraissant connecté est désormais détecté en trois minutes environ et reconnecté automatiquement. Auparavant, une vanne pouvait rester injoignable pendant des heures sans que rien ne le signale et manquer des commandes. Les accents manquants des textes français ont été ajoutés."
+  },
+  "1.4.8": {
+    "en": "The Mini and Valve now reconnect automatically after long outages, even if they were offline when the app started. A failed command no longer blocks later commands. The new App Store image shows both devices.",
+    "nl": "De Mini en Valve maken na een lange onderbreking automatisch opnieuw verbinding, ook als ze bij het starten van de app offline waren. Een mislukte opdracht blokkeert volgende opdrachten niet meer. De nieuwe afbeelding in de App Store toont beide apparaten.",
+    "fr": "Le Mini et la Valve se reconnectent automatiquement après une longue coupure, même s’ils étaient hors ligne au démarrage de l’application. Une commande qui échoue ne bloque plus les suivantes. La nouvelle image de l’App Store présente les deux appareils."
   }
 }
