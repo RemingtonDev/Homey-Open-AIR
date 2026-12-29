@@ -121,31 +121,8 @@ async function main() {
   assert.equal(retired, true); assert.equal(w.adapter, null); assert.equal(w.connected, false);
   adapter.emit('connected'); adapter.emit('stateChanged', {});
   assert.equal(w.connected, false); assert.equal(states, 0);
-  let failures = 0;
-  w.connect = async () => { failures++; throw new Error('still offline'); };
-  w.maxReconnectAttempts = 3;
-  let exhausted = false;
-  w.on('reconnectFailed', () => { exhausted = true; });
-  while (timers.size) {
-    const [id, timer] = timers.entries().next().value;
-    timers.delete(id); await timer.fn();
-  }
-  assert.equal(failures, 3); assert.equal(exhausted, true);
+  assert.equal(timers.size, 1);
   w.disconnect(); assert.equal(timers.size, 0);
-  // A longer outage eventually recovers rather than abandoning the first failure.
-  const retrying = new Wrapper({ host: 'unused.invalid', logger: { log() {}, error() {} } });
-  let attempts = 0;
-  retrying.connect = async () => {
-    if (++attempts < 3) throw new Error('temporary outage');
-    retrying.connected = true; retrying.reconnectAttempts = 0;
-  };
-  retrying._scheduleReconnect();
-  while (timers.size) {
-    const [id, timer] = timers.entries().next().value;
-    timers.delete(id); await timer.fn();
-  }
-  assert.equal(attempts, 3); assert.equal(retrying.connected, true);
-  retrying.disconnect();
 
   // Disposing a pending handshake cannot publish a connection afterward.
   let completeHandshake; let cancelledAdapter;

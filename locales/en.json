@@ -32,7 +32,8 @@
   "errors": {
     "no_host": "No host configured",
     "disconnected": "Device disconnected",
-    "reconnect_failed": "Failed to reconnect to device",
+    "reconnecting": "Device offline. Retrying automatically.",
+    "retry_auth": "Check the encryption key or password in Repair. Retrying every five minutes.",
     "connection_failed": "Failed to connect to device",
     "no_fan_entity": "Fan entity not found on device",
     "not_connected": "Not connected to device",

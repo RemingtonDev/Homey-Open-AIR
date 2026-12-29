@@ -32,7 +32,8 @@
   "errors": {
     "no_host": "Aucun hôte configuré",
     "disconnected": "Appareil déconnecté",
-    "reconnect_failed": "Échec de la reconnexion à l'appareil",
+    "reconnecting": "Appareil hors ligne. La reconnexion est automatique.",
+    "retry_auth": "Vérifiez la clé de chiffrement ou le mot de passe dans Réparer. Nouvel essai toutes les cinq minutes.",
     "connection_failed": "Échec de la connexion à l'appareil",
     "no_fan_entity": "Entité ventilateur introuvable sur l'appareil",
     "not_connected": "Non connecté à l'appareil",

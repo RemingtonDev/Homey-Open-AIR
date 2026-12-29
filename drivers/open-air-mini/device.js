@@ -53,6 +53,7 @@ class OpenAirMiniDevice extends Homey.Device {
 
     // Initialize ESPHome client
     await this._initializeClient();
+    if (this._destroyed) return;
 
     // Register capability listeners
     this._registerCapabilityListeners();
@@ -65,6 +66,7 @@ class OpenAirMiniDevice extends Homey.Device {
    * Initialize the ESPHome client and connect
    */
   async _initializeClient() {
+    if (this._destroyed) return;
     const store = this.getStore();
     const settings = this.getSettings();
 
@@ -76,84 +78,78 @@ class OpenAirMiniDevice extends Homey.Device {
       return;
     }
 
-    this.client = new EspHomeClient({
+    const client = new EspHomeClient({
       host,
       port,
       encryptionKey: store.encryptionKey || null,
       password: store.password || null,
       diagnosticsLabel: 'open-air-mini-runtime',
+      diagnosticsDevice: this.getName(),
       logger: this,
     });
 
-    // Set up event handlers
-    this.client.on('connected', async () => {
-      this.log('Connected to Open AIR Mini');
-      this.setAvailable();
+    this.client = client;
+    const current = () => !this._destroyed && this.client === client;
+    const unavailable = key => {
+      if (current()) this.setUnavailable(this.homey.__(key)).catch(this.error.bind(this));
+    };
 
-      // Map entities that were discovered during connect() (before event listeners were wired)
-      const entities = this.client.getEntities();
+    // Cached connections can deliver entities after 'connected'. Serialize
+    // discovery with state replay, and discard work from a retired session.
+    let epoch = 0;
+    const enqueue = work => {
+      const session = epoch;
+      const active = () => current() && session === epoch && client.connected;
+      this._entityQueue = (this._entityQueue || Promise.resolve()).then(async () => {
+        if (!active()) return;
+        await work(active);
+        if (active() && this.entityKeys.fan !== null && !this.getAvailable()) {
+          await this.setAvailable();
+        }
+      }).catch(error => this.error('Mini discovery/state processing failed:', error));
+    };
+    const discover = entities => enqueue(async active => {
       for (const entity of entities) {
+        if (!active()) return;
         await this._mapEntity(entity);
       }
-
-      // Adapters retain the latest ESPHome state while connecting. Replay it
-      // only after capabilities and entity mappings are ready.
-      await this._replayInitialStates(entities);
-
-      // Fix corrupted dim value if outside 0-1 range (from previous buggy code)
-      await this._fixCorruptedDimValue();
-
-      // Disable auto-curve if no humidity sensor was discovered
-      const hasHumidity = Object.values(this.entityKeys.sensorMap)
-        .some(m => m.capabilityId.startsWith('measure_humidity'));
-      if (!hasHumidity && this.getSetting('auto_curve_enabled')) {
-        this.log('No humidity sensor found — disabling auto fan curve');
-        this._stopAutoCurve();
+      for (const entity of entities) {
+        if (!active()) return;
+        if (entity.state != null) await this._handleStateChange(entity.type, entity, entity.state);
       }
     });
 
-    this.client.on('disconnected', () => {
-      this.log('Disconnected from Open AIR Mini');
+    client.on('connected', () => {
+      if (!current()) return;
+      epoch++;
+      this.entityKeys = createEntityKeys();
       this._invalidateHumidityReadings();
-      if (!this._destroyed) {
-        this.setUnavailable(this.homey.__('errors.disconnected') || 'Device disconnected');
-      }
+      const entities = client.getEntities();
+      if (!entities.some(entity => entity.type === 'fan')) unavailable('errors.no_fan_entity');
+      discover(entities);
+      enqueue(() => this._fixCorruptedDimValue());
+    });
+    client.on('disconnected', () => {
+      if (!current()) return;
+      epoch++;
+      this._invalidateHumidityReadings();
+      this._cancelPendingDim?.();
+      unavailable('errors.reconnecting');
+    });
+    client.on('error', error => {
+      if (current()) this.error('ESPHome client error:', error);
+    });
+    client.on('retrying', reason => unavailable(reason === 'auth'
+      ? 'errors.retry_auth' : 'errors.reconnecting'));
+    client.on('entityDiscovered', entity => discover([entity]));
+    client.on('stateChanged', ({ type, entity, state }) => {
+      enqueue(() => this._handleStateChange(type, entity, state));
     });
 
-    this.client.on('error', (error) => {
-      this.error('ESPHome client error:', error);
-    });
-
-    this.client.on('reconnectFailed', () => {
-      if (!this._destroyed) {
-        this.setUnavailable(this.homey.__('errors.reconnect_failed') || 'Failed to reconnect');
-      }
-    });
-
-    this.client.on('entityDiscovered', async (entity) => {
-      await this._mapEntity(entity);
-    });
-
-    this.client.on('stateChanged', ({ type, entity, state }) => {
-      this._handleStateChange(type, entity, state);
-    });
-
-    // Connect to device
     try {
-      await this.client.connect();
+      await client.connect();
     } catch (error) {
-      this.error('Failed to connect:', error);
-      this.setUnavailable(this.homey.__('errors.connection_failed') || 'Connection failed');
-    }
-  }
-
-  /**
-   * Replay states captured during the connection handshake.
-   */
-  async _replayInitialStates(entities) {
-    for (const entity of entities) {
-      if (!entity || entity.state === null || entity.state === undefined) continue;
-      await this._handleStateChange(entity.type, entity, entity.state);
+      if (current()) this.error('Failed to connect:', error);
     }
   }
 
@@ -215,7 +211,8 @@ class OpenAirMiniDevice extends Homey.Device {
     const slot = extractSensorSlot(name);
     const capabilityId = computeCapabilityId(measurementType, slot);
     const sensorType = SENSOR_TYPES[measurementType];
-    const capabilityAlreadyMapped = Object.values(this.entityKeys.sensorMap)
+    const { sensorMap } = this.entityKeys;
+    const capabilityAlreadyMapped = Object.values(sensorMap)
       .some(mapping => mapping.capabilityId === capabilityId);
 
     try {
@@ -237,7 +234,8 @@ class OpenAirMiniDevice extends Homey.Device {
       }
 
       // Store in sensorMap
-      this.entityKeys.sensorMap[key] = {
+      if (sensorMap !== this.entityKeys.sensorMap) return;
+      sensorMap[key] = {
         capabilityId,
         settingKey: sensorType.settingKey,
         defaultDecimals: sensorType.defaultDecimals,
@@ -278,12 +276,6 @@ class OpenAirMiniDevice extends Homey.Device {
   async _handleStateChange(type, entity, state) {
     const key = entity?.key;
 
-    // Safety net: if we receive state data but device is marked unavailable, restore it
-    if (!this._destroyed && !this.getAvailable()) {
-      this.log('Received state while unavailable — restoring availability');
-      this.setAvailable();
-    }
-
     this.log(`State change for key ${key} (${type}):`, state);
 
     try {
@@ -305,7 +297,8 @@ class OpenAirMiniDevice extends Homey.Device {
 
       // All sensors via sensorMap (single lookup replaces individual if-blocks)
       if (type === 'sensor') {
-        const mapping = this.entityKeys.sensorMap[key];
+        const { sensorMap } = this.entityKeys;
+        const mapping = sensorMap[key];
         if (!mapping) return;
         const isValidReading = Number.isFinite(state?.state) && !state.missingState;
         const isHumidity = mapping.capabilityId === SENSOR_TYPES.humidity.base
@@ -318,7 +311,7 @@ class OpenAirMiniDevice extends Homey.Device {
             ? parsedDecimals
             : mapping.defaultDecimals;
           await this.setCapabilityValue(mapping.capabilityId, roundToDecimals(state.state, decimals));
-          if (isHumidity) {
+          if (isHumidity && this.client?.connected !== false && sensorMap === this.entityKeys.sensorMap) {
             this._invalidHumidityCapabilities.delete(mapping.capabilityId);
           }
         } else if (isHumidity) {
@@ -335,9 +328,6 @@ class OpenAirMiniDevice extends Homey.Device {
    * Register capability listeners for user interactions
    */
   _registerCapabilityListeners() {
-    // Debounce timer for dim capability
-    this._dimDebounceTimer = null;
-
     // On/Off capability
     this.registerCapabilityListener('onoff', async (value) => {
       this.log(`Setting fan state to: ${value}`);
@@ -350,13 +340,12 @@ class OpenAirMiniDevice extends Homey.Device {
 
     // Dim (Fan Speed) capability with debouncing
     this.registerCapabilityListener('dim', async (value) => {
-      // Clear any pending debounce timer
-      if (this._dimDebounceTimer) {
-        clearTimeout(this._dimDebounceTimer);
-      }
+      this._cancelPendingDim?.(true);
+      if (!this.client?.connected) throw new Error(this.homey.__('errors.not_connected'));
 
       return new Promise((resolve, reject) => {
-        this._dimDebounceTimer = setTimeout(async () => {
+        const timer = setTimeout(async () => {
+          this._cancelPendingDim = null;
           try {
             // Convert Homey dim (0-1) to ESPHome speedLevel (0-supportedSpeedLevels)
             const speed = Math.round(value * this.entityKeys.fanSpeedLevels);
@@ -374,6 +363,12 @@ class OpenAirMiniDevice extends Homey.Device {
             reject(error);
           }
         }, COMMAND.DEBOUNCE_MS);
+        this._cancelPendingDim = superseded => {
+          clearTimeout(timer);
+          this._cancelPendingDim = null;
+          if (superseded) resolve();
+          else reject(new Error(this.homey.__('errors.not_connected')));
+        };
       });
     });
   }
@@ -425,7 +420,7 @@ class OpenAirMiniDevice extends Homey.Device {
   _initAutoCurve() {
     this._stopAutoCurve();
 
-    if (!this.getSetting('auto_curve_enabled')) {
+    if (this._destroyed || !this.getSetting('auto_curve_enabled')) {
       this.log('Auto fan curve is disabled');
       return;
     }
@@ -571,9 +566,11 @@ class OpenAirMiniDevice extends Homey.Device {
 
     this._stopAutoCurve();
     this._invalidateHumidityReadings();
+    this._cancelPendingDim?.();
 
     if (this.client) {
       this.client.disconnect();
+      this.client = null;
     }
 
     // Reset entity mappings and slot title flags
@@ -609,10 +606,7 @@ class OpenAirMiniDevice extends Homey.Device {
 
     this._stopAutoCurve();
 
-    if (this._dimDebounceTimer) {
-      clearTimeout(this._dimDebounceTimer);
-      this._dimDebounceTimer = null;
-    }
+    this._cancelPendingDim?.();
 
     if (this.client) {
       this.client.disconnect();
@@ -629,10 +623,7 @@ class OpenAirMiniDevice extends Homey.Device {
 
     this._stopAutoCurve();
 
-    if (this._dimDebounceTimer) {
-      clearTimeout(this._dimDebounceTimer);
-      this._dimDebounceTimer = null;
-    }
+    this._cancelPendingDim?.();
 
     if (this.client) {
       this.client.disconnect();

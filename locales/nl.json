@@ -32,7 +32,8 @@
   "errors": {
     "no_host": "Geen host geconfigureerd",
     "disconnected": "Verbinding met apparaat verbroken",
-    "reconnect_failed": "Opnieuw verbinden mislukt",
+    "reconnecting": "Apparaat offline. De app probeert automatisch opnieuw verbinding te maken.",
+    "retry_auth": "Controleer de encryptiesleutel of het wachtwoord via Repareren. De app probeert het elke vijf minuten opnieuw.",
     "connection_failed": "Verbinden met apparaat mislukt",
     "no_fan_entity": "Ventilator entiteit niet gevonden op apparaat",
     "not_connected": "Niet verbonden met apparaat",

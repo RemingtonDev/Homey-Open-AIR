@@ -117,6 +117,7 @@ class OpenAirValveDevice extends Homey.Device {
 
     // Initialize ESPHome client
     await this._initializeClient();
+    if (this._destroyed) return;
 
     // Register capability listeners
     this._registerCapabilityListeners();
@@ -126,6 +127,7 @@ class OpenAirValveDevice extends Homey.Device {
    * Initialize the ESPHome client and connect
    */
   async _initializeClient() {
+    if (this._destroyed) return;
     const store = this.getStore();
     const settings = this.getSettings();
 
@@ -167,6 +169,7 @@ class OpenAirValveDevice extends Homey.Device {
       }).catch(error => this.error('Valve discovery/state processing failed:', error));
     };
     await this.setUnavailable('Discovering valve control and position');
+    if (!current()) return;
 
     client.on('connected', () => {
       if (!current()) return;
@@ -187,14 +190,15 @@ class OpenAirValveDevice extends Homey.Device {
       epoch++;
       this._valveReady = false;
       this._clearDiscoveryTimer();
-      this.setUnavailable(this.homey.__('errors.disconnected') || 'Device disconnected')
+      this.setUnavailable(this.homey.__('errors.reconnecting') || 'Device disconnected')
         .catch(this.error.bind(this));
     });
     client.on('error', error => {
       if (current()) this.error('ESPHome client error:', error);
     });
-    client.on('reconnectFailed', () => {
-      if (current()) this.setUnavailable(this.homey.__('errors.reconnect_failed'))
+    client.on('retrying', reason => {
+      if (current()) this.setUnavailable(this.homey.__(reason === 'auth'
+        ? 'errors.retry_auth' : 'errors.reconnecting'))
         .catch(this.error.bind(this));
     });
     client.on('entityDiscovered', entity => enqueue(async () => {
@@ -207,10 +211,8 @@ class OpenAirValveDevice extends Homey.Device {
     try {
       await client.connect();
     } catch (error) {
-      if (!current()) return;
-      this.error('Failed to connect:', error);
-      await this.setUnavailable(this.homey.__('errors.connection_failed') || 'Connection failed');
-      this._scheduleDiscoveryRecovery(client);
+      // The client owns transport retries, even before the first connection.
+      if (current()) this.error('Failed to connect:', error);
     }
   }
 
@@ -243,7 +245,7 @@ class OpenAirValveDevice extends Homey.Device {
   }
 
   _scheduleDiscoveryRecovery(client) {
-    if (this._destroyed || this._valveReady || this._discoveryTimer) return;
+    if (this._destroyed || !client.connected || this._valveReady || this._discoveryTimer) return;
     const attempts = this._discoveryAttempts || 0;
     if (attempts >= 3) {
       this._journal('discovery_gave_up', { attempts });
@@ -253,7 +255,7 @@ class OpenAirValveDevice extends Homey.Device {
     }
     this._discoveryTimer = setTimeout(async () => {
       this._discoveryTimer = null;
-      if (this._destroyed || this.client !== client || this._valveReady) return;
+      if (this._destroyed || this.client !== client || !client.connected || this._valveReady) return;
       this._discoveryAttempts = attempts + 1;
       this.log(`Retrying incomplete valve discovery (${this._discoveryAttempts}/3)`);
       this._journal('discovery_retry', { attempt: this._discoveryAttempts });
@@ -649,6 +651,7 @@ class OpenAirValveDevice extends Homey.Device {
    * Reconnect to the device (used after repair)
    */
   async reconnect({ recovery = false } = {}) {
+    if (this._destroyed) return;
     this._clearDiscoveryTimer();
     this._valveReady = false;
     if (!recovery) this._discoveryAttempts = 0;
@@ -656,6 +659,7 @@ class OpenAirValveDevice extends Homey.Device {
 
     if (this.client) {
       this.client.disconnect();
+      this.client = null;
     }
 
     this._slotTitleFlags = {};
