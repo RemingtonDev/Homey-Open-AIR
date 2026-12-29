@@ -270,6 +270,30 @@ test('failed or cancelled legacy handshakes never start a ping interval', async 
   }
 });
 
+test('disconnect after legacy authorization safely retires the pending device info request', async t => {
+  const { Client } = require('esphome-api-legacy');
+  const clock = timers(t);
+  const live = new Set();
+  t.mock.method(global, 'setInterval', fn => { live.add(fn); return fn; });
+  t.mock.method(global, 'clearInterval', fn => live.delete(fn));
+  t.mock.method(Client.prototype, 'connect', function connect() {
+    const connection = this.connection;
+    connection.frameHelper.sendMessage = () => {};
+    connection.frameHelper.emit('connect');
+    connection.emit('message.HelloResponse', { apiVersionMajor: 1, apiVersionMinor: 9 });
+    setImmediate(() => connection.emit('message.ConnectResponse', { invalidPassword: false }));
+  });
+  const adapter = new Legacy({ host, logger });
+  const result = await adapter.connect(false);
+  assert.equal(result.success, true);
+  assert.equal(live.size, 1, 'a successful handshake starts a ping interval');
+  adapter.disconnect();
+  assert.equal(live.size, 0);
+  // The legacy Client may report this timeout after its connection is gone.
+  assert.equal(await clock.fire(), 5000);
+  assert.equal(clock.pending.size, 0);
+});
+
 test('a flapping connection backs off until it stays connected for a minute', async t => {
   const clock = timers(t);
   let now = Date.now();
