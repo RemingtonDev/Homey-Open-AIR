@@ -168,6 +168,105 @@ for (const Driver of [Mini, Valve]) {
   }
 }
 
+test('a sensor-only legacy handshake cannot pin a valve to the wrong protocol', async t => {
+  const clock = timers(t);
+  const calls = [];
+  t.mock.method(Modern.prototype, 'connect', function connect() {
+    calls.push('modern');
+    if (calls.length < 4) return offline;
+    this.entities.set(valve.key, valve);
+    return { success: true };
+  });
+  t.mock.method(Legacy.prototype, 'connect', function connect() {
+    calls.push('legacy');
+    if (calls.length === 2) return offline;
+    this.entities.set(humidity.key, humidity);
+    return { success: true };
+  });
+  const d = deviceFor(Valve);
+  await d._initializeClient();
+  assert.equal(await clock.fire(), 5000); // Boots between the two attempts.
+  assert.equal(d.client.apiVersion, 'legacy');
+  assert.equal(d.available, false);
+  assert.equal(await clock.fire(), 15000);
+  assert.deepEqual(calls, ['modern', 'legacy', 'modern', 'legacy', 'modern']);
+  assert.equal(d.available, true);
+  assert.equal(clock.pending.size, 0);
+  await d.onUninit();
+});
+
+test('a repair probe negotiates afresh without caching an unverified protocol', async t => {
+  const clock = timers(t);
+  const key = host + ':6053';
+  Wrapper.apiVersionCache.set(key, 'legacy');
+  const api = mockTransport(t);
+  api.response = { success: true };
+  api.entities = [humidity];
+  const result = Wrapper.testConnection(host, 6053, null, null, logger);
+  await tick();
+  await clock.fire();
+  assert.equal((await result).apiVersion, 'modern');
+  assert.equal(Wrapper.apiVersionCache.has(key), false);
+  assert.equal(clock.pending.size, 0);
+});
+
+test('a legacy cover remains a usable cached control, including late discovery', async t => {
+  const clock = timers(t);
+  const cover = { ...valve, type: 'cover' };
+  const modern = t.mock.method(Modern.prototype, 'connect', () => offline);
+  t.mock.method(Legacy.prototype, 'connect', function connect(wait) {
+    if (wait) this.entities.set(cover.key, cover);
+    return { success: true };
+  });
+  const d = deviceFor(Valve);
+  await d._initializeClient();
+  await tick();
+  assert.equal(d.available, true);
+  d.client.adapter.emit('disconnected');
+  await clock.fire();
+  assert.equal(d.available, false);
+  d.client.adapter.entities.set(cover.key, cover);
+  d.client.adapter.emit('entityDiscovered', cover);
+  await tick();
+  assert.equal(d.available, true);
+  assert.equal(modern.mock.callCount(), 1);
+  assert.equal(Wrapper.apiVersionCache.get(d.client.deviceKey), 'legacy');
+  assert.equal(clock.pending.size, 0);
+  await d.onDeleted();
+});
+
+test('failed or cancelled legacy handshakes never start a ping interval', async t => {
+  const { Client } = require('esphome-api-legacy');
+  const clock = timers(t);
+  const intervals = t.mock.method(global, 'setInterval', () => ({}));
+  let connection;
+  t.mock.method(Client.prototype, 'connect', function connect() {
+    connection = this.connection;
+    connection.frameHelper.sendMessage = () => {};
+    connection.frameHelper.emit('connect');
+  });
+  for (const reason of ['invalid password', 'timeout', 'cancelled']) {
+    const adapter = new Legacy({ host, logger });
+    const attempt = adapter.connect();
+    connection.emit('message.HelloResponse', { apiVersionMajor: 1, apiVersionMinor: 9 });
+    await tick();
+    if (reason === 'timeout') {
+      const [id, timer] = [...clock.pending].find(([, entry]) => entry.ms === 5000);
+      clock.pending.delete(id);
+      timer.fn();
+    } else {
+      connection.emit('message.ConnectResponse', { invalidPassword: reason === 'invalid password' });
+      if (reason === 'cancelled') adapter.disconnect();
+    }
+    const result = await attempt;
+    await tick();
+    assert.equal(result.success, false, reason);
+    assert.match(result.error, /invalid password|timeout|cancelled/i);
+    assert.equal(clock.pending.size, 0, reason);
+    assert.equal(intervals.mock.callCount(), 0, reason);
+  }
+});
+
 test('a replaced Mini startup failure cannot overwrite the replacement', async t => {
   const clock = timers(t);
   const api = mockTransport(t);

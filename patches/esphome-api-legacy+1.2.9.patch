@@ -221,3 +221,27 @@ index 8bb8dfe..a872b3c 100644
              this.emit("unhandledData", data);
          }
      }
+diff --git a/node_modules/esphome-api-legacy/lib/connection.js b/node_modules/esphome-api-legacy/lib/connection.js
+index 9dbe54d..58a0371 100644
+--- a/node_modules/esphome-api-legacy/lib/connection.js
++++ b/node_modules/esphome-api-legacy/lib/connection.js
+@@ -55,15 +55,19 @@ class EsphomeNativeApiConnection extends EventEmitter {
+             this.connected = true;
+             try {
+                 const helloResponse = await this.helloService(this.clientInfo);
++                if (!this.connected) return;
+                 this.supportsRawBLEAdvertisements = helloResponse.apiVersionMajor > 1 ||
+                     (helloResponse.apiVersionMajor === 1 && helloResponse.apiVersionMinor >= 9);
+                 const { invalidPassword } =  await this.connectService(this.password);
++                if (!this.connected) return;
+                 if (invalidPassword === true) throw new Error(`Invalid password`);
+                 this.authorized = true;
+             } catch(e) {
+                 this.emit('error', e);
+                 this.frameHelper.end();
++                return;
+             }
++            if (!this.connected || !this.authorized) return;
+             this.pingTimer = setInterval(async () => {
+                 try {
+                     await this.pingService();

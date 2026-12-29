@@ -81,6 +81,7 @@ class OpenAirMiniDevice extends Homey.Device {
     const client = new EspHomeClient({
       host,
       port,
+      isControlType: type => type === 'fan',
       encryptionKey: store.encryptionKey || null,
       password: store.password || null,
       diagnosticsLabel: 'open-air-mini-runtime',

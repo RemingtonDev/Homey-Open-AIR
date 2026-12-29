@@ -145,6 +145,7 @@ class OpenAirValveDevice extends Homey.Device {
 
     const client = new EspHomeClient({
       host, port,
+      isControlType: isValveOrCover,
       encryptionKey: store.encryptionKey || null,
       password: store.password || null,
       diagnosticsLabel: 'open-air-valve-runtime',
