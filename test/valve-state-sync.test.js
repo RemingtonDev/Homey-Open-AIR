@@ -109,7 +109,10 @@ function testManifestsUseBinaryValveControl() {
   assert.equal(valveClosed.titleTrue.en, 'Closed');
   assert.equal(valveClosed.titleFalse.en, 'Open');
   assert.equal(app.compatibility, '>=12.2.0');
-  assert.equal(app.version, '1.4.6');
+  for (const file of ['app.json', 'package.json', 'package-lock.json']) {
+    assert.equal(readJson(file).version, app.version, file + ' must match Homey Compose');
+  }
+  assert.ok(readJson('.homeychangelog.json')[app.version]?.en, 'missing release notes');
 
   for (const driver of [valveDriver, miniDriver]) {
     const settings = driver.settings.flatMap(group => group.children || []);
