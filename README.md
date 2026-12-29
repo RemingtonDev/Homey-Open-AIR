@@ -53,6 +53,10 @@ As a proud owner of an Open AIR Mini and starting to fiddle with Homey, I wanted
 
 ## Compatibility
 
+The app retries lost connections and devices that are offline at startup. It waits 5, 10, 20 and 40 seconds between attempts, then about a minute. If authentication fails, check the key or password in Repair. The app retries those failures about every five minutes.
+
+A valve becomes available once it has reported a usable position and the app can control it. A connected valve with incomplete discovery still has three discovery retries. Failed commands are never replayed.
+
 **Tested with:**
 
 - ESPHome 2023.6.5: working (password, encryption key, or both)
@@ -91,6 +95,10 @@ In this app, the credentials view waits until `window.Homey.emit` (or `window.Ho
 ## License
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
+
+### App Store artwork
+
+The store renders use the [Open AIR Valve assembly and Mini V1.5 CAD models by Flamingo-tech](https://github.com/Flamingo-tech/Open-AIR/tree/998875787f24a073d48488c6fc73786dcc02a282) under GPL-3.0. The scene adds materials, lighting, board markings and airflow. Run `uv run generate_images.py` to download the pinned models, verify their checksums and render the three PNG sizes with Blender Cycles. Building the app uses the checked-in PNGs and requires no rendering tools.
 
 ## Links
 

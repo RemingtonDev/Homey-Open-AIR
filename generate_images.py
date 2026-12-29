@@ -1,218 +1,282 @@
-"""Generate app store images for Homey Open AIR with airflow/breeze icon."""
-import math
-from PIL import Image, ImageDraw, ImageFont
+# /// script
+# requires-python = ">=3.11,<3.12"
+# dependencies = ["bpy==4.5.4", "cadquery-ocp-novtk==7.8.1.1.post1", "numpy==1.26.4", "requests>=2.32"]
+# ///
+"""Render the App Store images with Blender Cycles. Run with uv run generate_images.py.
 
-# --- Colours ---
-BG_DARK = (30, 47, 60)       # dark teal
-BG_MID = (36, 58, 74)        # slightly lighter teal
-GREEN = (46, 204, 113)        # #2ECC71 brand colour
-ICON_WHITE = (220, 225, 230)  # light grey-white for icon
-LINE_DIM = (50, 75, 90)       # dim decorative lines
-DOT_DIM = (55, 80, 95)        # dim grid dots
-TEXT_COL = (160, 185, 200)     # muted light blue text
-GREEN_DIM = (46, 204, 113, 60) # green with alpha for glow
+Based on the GPL-3.0 Open AIR Valve assembly and Mini V1.5 board by
+Flamingo-tech (https://github.com/Flamingo-tech/Open-AIR). This scene poses
+the damper, adds silkscreen and streamlines, and supplies studio materials
+and lighting. Only the three RGB renders ship with the Homey app.
+"""
+
+from hashlib import sha256
+from math import radians
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import quote
+
+import bpy
+import requests
+from mathutils import Matrix, Vector
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.Message import Message_ProgressRange
+from OCP.RWGltf import RWGltf_CafWriter
+from OCP.STEPCAFControl import STEPCAFControl_Reader
+from OCP.TCollection import TCollection_AsciiString, TCollection_ExtendedString
+from OCP.TColStd import TColStd_IndexedDataMapOfStringString
+from OCP.TDF import TDF_LabelSequence
+from OCP.TDocStd import TDocStd_Document
+from OCP.XCAFDoc import XCAFDoc_DocumentTool
+
+REVISION = "998875787f24a073d48488c6fc73786dcc02a282"
+MODELS = {
+    "valve": (
+        "Open AIR Valve/Hardware/Complete Assembly/Open AIR Valve Complete Assembly_A.step",
+        "54183c540de1046163f0d70570389ddff2f7374a940b6a148368ad15d7d1b201",
+    ),
+    "mini": (
+        "Open AIR Mini/Hardware/Open AIR Mini V1.5/Open_AIR_Mini_V1.5_STEP.step",
+        "f02436dec75481535918480f13857620385c70b688dbb182248c0965cc66cb7f",
+    ),
+}
 
 
-def draw_breeze_curve(draw, points, width, color):
-    """Draw a smooth curve through given control points using line segments."""
-    # Simple cubic bezier renderer using de Casteljau
-    steps = 80
-    def cubic_bezier(p0, p1, p2, p3, t):
-        u = 1 - t
-        return (
-            u**3 * p0[0] + 3*u**2*t * p1[0] + 3*u*t**2 * p2[0] + t**3 * p3[0],
-            u**3 * p0[1] + 3*u**2*t * p1[1] + 3*u*t**2 * p2[1] + t**3 * p3[1],
+def convert(model, directory):
+    path, digest = MODELS[model]
+    url = f"https://raw.githubusercontent.com/Flamingo-tech/Open-AIR/{REVISION}/{quote(path)}"
+    response = requests.get(url, timeout=60)
+    response.raise_for_status()
+    if sha256(response.content).hexdigest() != digest:
+        raise ValueError(f"Unexpected CAD data for {model}")
+    step = directory / (model + ".step")
+    glb = directory / (model + ".glb")
+    step.write_bytes(response.content)
+    doc = TDocStd_Document(TCollection_ExtendedString("BinXCAF"))
+    reader = STEPCAFControl_Reader()
+    reader.ReadFile(str(step))
+    if not reader.Transfer(doc):
+        raise ValueError(f"Could not import {model}")
+    shapes = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
+    labels = TDF_LabelSequence()
+    shapes.GetFreeShapes(labels)
+    for i in range(labels.Length()):
+        shape = shapes.GetShape_s(labels.Value(i + 1))
+        BRepMesh_IncrementalMesh(shape, 0.025, False, 0.1, True)
+    writer = RWGltf_CafWriter(TCollection_AsciiString(str(glb)), True)
+    if not writer.Perform(doc, TColStd_IndexedDataMapOfStringString(), Message_ProgressRange()):
+        raise ValueError(f"Could not export {model}")
+    return glb
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 64
+scene.cycles.use_denoising = True
+scene.cycles.max_bounces = 5
+scene.render.threads_mode = "FIXED"
+scene.render.threads = 8
+scene.view_settings.view_transform = "AgX"
+scene.view_settings.look = "AgX - Medium High Contrast"
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.resolution_percentage = 100
+
+
+def material(name, rgb, metal=0.0, rough=0.37):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    p = mat.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*rgb, 1)
+    p.inputs["Metallic"].default_value = metal
+    p.inputs["Roughness"].default_value = rough
+    return mat
+
+
+def rot(axis, angle):
+    return Matrix.Rotation(radians(angle), 4, axis)
+
+
+def pos(*v):
+    return Matrix.Translation(Vector(v))
+
+
+def load_part(glb, transform, case, disc, board):
+    bpy.ops.import_scene.gltf(filepath=str(glb))
+    for o in list(bpy.context.selected_objects):
+        if o.type != "MESH":
+            continue
+        mw = o.matrix_world.copy()
+        o.parent = None
+        if o.name.startswith("Valve Disc"):
+            # Darken the recessed lettering at the engraving depth in the pinned STEP.
+            o.data.materials.append(case)
+            for poly in o.data.polygons:
+                if any(
+                    abs((mw @ o.data.vertices[i].co).y + 0.020229) < 0.000001 for i in poly.vertices
+                ):
+                    poly.material_index = 1
+            mw = pos(0, -0.0172, 0) @ rot("Z", -36) @ pos(0, 0.0172, 0) @ mw
+            o.data.materials[0] = disc
+        if o.name.startswith("=>"):
+            o.data.materials[0] = case
+        if o.name in ["Board:1", "599"]:
+            o.data.materials[0] = board
+        # glTF uses metres. Our scene uses centimetres.
+        o.matrix_world = transform @ Matrix.Scale(100, 4) @ mw
+        for mat in o.data.materials:
+            if not mat or mat.name[:4] != "mat_":
+                continue
+            p = mat.node_tree.nodes.get("Principled BSDF")
+            col = p.inputs["Base Color"].default_value
+            p.inputs["Metallic"].default_value = (
+                0.63 if 0.23 < col[0] < 0.8 and max(col[:3]) - min(col[:3]) < 0.19 else 0.03
+            )
+            p.inputs["Roughness"].default_value = 0.23
+    bpy.ops.object.select_all(action="DESELECT")
+
+
+def light(name, location, target, rgb, power, size):
+    data = bpy.data.lights.new(name, type="AREA")
+    data.energy = power
+    data.shape = "DISK"
+    data.size = size
+    data.color = rgb
+    o = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(o)
+    o.location = location
+    o.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+
+
+def silkscreen(mini):
+    ink = material("silkscreen", (0.87, 0.86, 0.75), 0, 0.6)
+    gold = material("plated pads", (0.95, 0.60, 0.14), 0.74, 0.29)
+    for x, z, label, size in [
+        (10.14, 6, "Open AIR Mini", 0.255),
+        (10.14, 5.74, "V1.5", 0.15),
+        (7.22, 2.38, "SENSOR 1", 0.132),
+        (8.88, 2.38, "SENSOR 2", 0.132),
+        (10.08, 1.67, "PROG    RESET", 0.13),
+        (7.86, 3.18, "AC/DC  SENSE  ESP32  MOTOR", 0.112),
+    ]:
+        curve = bpy.data.curves.new("silk", "FONT")
+        curve.body = label
+        curve.align_x = "CENTER"
+        curve.align_y = "CENTER"
+        curve.size = size
+        curve.materials.append(ink)
+        label_obj = bpy.data.objects.new("PCB legend", curve)
+        scene.collection.objects.link(label_obj)
+        label_obj.matrix_world = mini @ pos(x, -0.008, z) @ rot("X", 90)
+    for z in [6.0, 0.48]:
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.267, minor_radius=0.041, major_segments=64, minor_segments=10
         )
-
-    # Each curve has two cubic bezier segments
-    # points = [start, cp1, cp2, mid, cp3, cp4, end]
-    all_pts = []
-    # First segment: start -> mid
-    for i in range(steps + 1):
-        t = i / steps
-        pt = cubic_bezier(points[0], points[1], points[2], points[3], t)
-        all_pts.append(pt)
-    # Second segment: mid -> end
-    for i in range(1, steps + 1):
-        t = i / steps
-        pt = cubic_bezier(points[3], points[4], points[5], points[6], t)
-        all_pts.append(pt)
-
-    # Draw as connected line segments
-    for i in range(len(all_pts) - 1):
-        draw.line([all_pts[i], all_pts[i+1]], fill=color, width=width)
-
-
-def draw_icon(draw, cx, cy, size, color, line_widths):
-    """Draw the breeze/airflow icon centered at (cx, cy) with given size."""
-    s = size / 100.0  # scale factor
-
-    # Three curves matching the SVG paths, centered at (cx, cy)
-    # SVG center is roughly (52, 50), offset = cx-52*s, cy-50*s
-    ox = cx - 52 * s
-    oy = cy - 50 * s
-
-    curves = [
-        # Top curve: M 18 30 C 30 18, 44 42, 56 30 C 68 18, 80 34, 90 26
-        [(18, 30), (30, 18), (44, 42), (56, 30), (68, 18), (80, 34), (90, 26)],
-        # Middle curve: M 10 50 C 24 36, 40 64, 54 50 C 68 36, 82 56, 94 46
-        [(10, 50), (24, 36), (40, 64), (54, 50), (68, 36), (82, 56), (94, 46)],
-        # Bottom curve: M 18 70 C 30 58, 44 82, 56 70 C 68 58, 80 74, 90 66
-        [(18, 70), (30, 58), (44, 82), (56, 70), (68, 58), (80, 74), (90, 66)],
-    ]
-
-    for idx, curve in enumerate(curves):
-        scaled = [(ox + p[0] * s, oy + p[1] * s) for p in curve]
-        draw_breeze_curve(draw, scaled, line_widths[idx], color)
-
-
-def draw_decorative_wave(draw, y_base, amplitude, wavelength, x_start, x_end, color, width):
-    """Draw a gentle sine wave as decoration."""
-    pts = []
-    for x in range(int(x_start), int(x_end), 2):
-        y = y_base + amplitude * math.sin(2 * math.pi * (x - x_start) / wavelength)
-        pts.append((x, y))
-    for i in range(len(pts) - 1):
-        draw.line([pts[i], pts[i+1]], fill=color, width=width)
-
-
-def draw_grid_dots(draw, x, y, rows, cols, spacing, color, radius):
-    """Draw a grid of small dots."""
-    for r in range(rows):
-        for c in range(cols):
-            cx = x + c * spacing
-            cy = y + r * spacing
-            draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], fill=color)
-
-
-def generate_image(width, height, filename):
-    """Generate a single app store image."""
-    img = Image.new('RGBA', (width, height), BG_DARK)
-    draw = ImageDraw.Draw(img)
-
-    scale = width / 1000.0  # normalize to xlarge
-
-    # --- Background gradient (simple vertical) ---
-    for y in range(height):
-        t = y / height
-        r = int(BG_DARK[0] * (1 - t * 0.15) + BG_MID[0] * t * 0.15)
-        g = int(BG_DARK[1] * (1 - t * 0.15) + BG_MID[1] * t * 0.15)
-        b = int(BG_DARK[2] * (1 - t * 0.15) + BG_MID[2] * t * 0.15)
-        draw.line([(0, y), (width, y)], fill=(r, g, b))
-
-    # --- Grid lines (very subtle) ---
-    grid_color = (35, 55, 68)
-    grid_spacing = int(70 * scale)
-    if grid_spacing > 0:
-        for x in range(0, width, grid_spacing):
-            draw.line([(x, 0), (x, height)], fill=grid_color, width=1)
-        for y in range(0, height, grid_spacing):
-            draw.line([(0, y), (width, y)], fill=grid_color, width=1)
-
-    # --- Grid dots in corners ---
-    dot_r = max(2, int(3 * scale))
-    dot_spacing = int(18 * scale)
-    # Top-left
-    draw_grid_dots(draw, int(55 * scale), int(45 * scale), 3, 3, dot_spacing, DOT_DIM, dot_r)
-    # Top-right
-    draw_grid_dots(draw, width - int(100 * scale), int(45 * scale), 3, 3, dot_spacing, DOT_DIM, dot_r)
-
-    # --- Decorative wavy lines in middle background ---
-    wave_y_base = height * 0.52
-    for i, offset in enumerate([-40, -15, 12, 38, 62]):
-        amp = 12 * scale + i * 2 * scale
-        wl = 350 * scale + i * 50 * scale
-        draw_decorative_wave(
-            draw,
-            wave_y_base + offset * scale,
-            amp,
-            wl,
-            30 * scale,
-            width - 30 * scale,
-            LINE_DIM,
-            max(1, int(1.5 * scale)),
+        obj = bpy.context.object
+        obj.matrix_world = (
+            mini @ pos(8.82, -0.006, z) @ rot("X", 90) @ Matrix.Diagonal((1, 1, 0.25, 1))
         )
+        obj.data.materials.append(gold)
 
-    # --- Green glow under icon ---
-    glow_img = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow_img)
-    glow_cx = width // 2
-    glow_cy = int(height * 0.46 + 45 * scale)
-    glow_rx = int(90 * scale)
-    glow_ry = int(30 * scale)
-    for r in range(20, 0, -1):
-        alpha = int(8 * (20 - r))
-        ex = glow_rx + r * 3 * scale
-        ey = glow_ry + r * 1 * scale
-        glow_draw.ellipse(
-            [glow_cx - ex, glow_cy - ey, glow_cx + ex, glow_cy + ey],
-            fill=(46, 204, 113, min(alpha, 50)),
-        )
-    img = Image.alpha_composite(img, glow_img)
-    draw = ImageDraw.Draw(img)
 
-    # --- Main icon ---
-    icon_cx = width // 2
-    icon_cy = int(height * 0.40)
-    icon_size = 160 * scale
-    icon_lw = [max(2, int(5 * scale)), max(2, int(4 * scale)), max(1, int(3.2 * scale))]
-    draw_icon(draw, icon_cx, icon_cy, icon_size, ICON_WHITE, icon_lw)
-
-    # --- Sensor readings at bottom ---
-    text_y = int(height * 0.76)
-    try:
-        font_size = max(10, int(16 * scale))
-        font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", font_size)
-        small_font_size = max(8, int(12 * scale))
-        small_font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", small_font_size)
-    except (OSError, IOError):
-        font = ImageFont.load_default()
-        small_font = font
-
-    readings = [
-        ("22.4\u00b0C", GREEN),
-        ("58.2%", GREEN),
-        ("CO\u2082  412 ppm", GREEN),
-        ("VOC  Index 98", GREEN),
-    ]
-    section_w = width / len(readings)
-    for i, (text, color) in enumerate(readings):
-        tx = int(section_w * i + section_w / 2)
-        # Use textbbox for centering
-        bbox = draw.textbbox((0, 0), text, font=font)
-        tw = bbox[2] - bbox[0]
-        draw.text((tx - tw // 2, text_y), text, fill=TEXT_COL, font=font)
-
-    # --- Green progress bar at bottom ---
-    bar_y = int(height * 0.84)
-    bar_h = max(2, int(4 * scale))
-    bar_w = int(250 * scale)
-    bar_x = (width - bar_w) // 2
-    # Background track
-    draw.rounded_rectangle(
-        [bar_x, bar_y, bar_x + bar_w, bar_y + bar_h],
-        radius=bar_h // 2,
-        fill=(40, 60, 75),
+def assemble(directory):
+    case = material("shell", (0.016, 0.028, 0.034), 0, 0.32)
+    disc = material("damper", (0.65, 0.77, 0.78), 0.18, 0.38)
+    board = material("solder mask", (0.011, 0.018, 0.02), 0.12, 0.34)
+    load_part(
+        convert("valve", directory),
+        pos(-6, 1.6, 0.02) @ rot("Z", 195) @ rot("Y", 7) @ rot("Y", 180) @ pos(0, 2.1, -0.46),
+        case,
+        disc,
+        board,
     )
-    # Green fill (about 60%)
-    fill_w = int(bar_w * 0.6)
-    draw.rounded_rectangle(
-        [bar_x, bar_y, bar_x + fill_w, bar_y + bar_h],
-        radius=bar_h // 2,
-        fill=GREEN,
+    mini = (
+        pos(7.95, -4, -2.18)
+        @ Matrix.Scale(1.055, 4)
+        @ rot("Z", -23)
+        @ rot("X", -17)
+        @ rot("Y", 6)
+        @ pos(-5.7, 0.3, -3.7)
     )
+    load_part(convert("mini", directory), mini, case, disc, board)
+    silkscreen(mini)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -8))
+    bpy.context.object.data.materials.append(material("studio", (0.011, 0.185, 0.115), 0, 0.58))
+    scene.world = bpy.data.worlds.new("studio fill")
+    scene.world.color = (0.34, 0.4, 0.49)
+    light("key", (-12, -19, 23), (-3, 0, 0), (1, 0.96, 0.93), 12500, 14)
+    light("edge", (7, 10, 16), (2, 0, 3), (0.48, 1, 0.85), 12500, 10)
+    light("bounce", (18, -10, 5), (5, 0, 0), (0.62, 0.85, 1), 4200, 13)
+    bpy.ops.object.camera_add(location=(0, -65, 22))
+    camera = bpy.context.object
+    camera.rotation_euler = (-camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = 34.5
+    scene.camera = camera
 
-    # --- Save ---
-    img_rgb = Image.new('RGB', img.size, BG_DARK)
-    img_rgb.paste(img, mask=img.split()[3])
-    img_rgb.save(filename, 'PNG')
-    print(f"  Saved {filename} ({width}x{height})")
+
+def airflow():
+    glow = material("air", (0.55, 1, 0.9))
+    nodes = glow.node_tree.nodes
+    links = glow.node_tree.links
+    clear = nodes.new("ShaderNodeBsdfTransparent")
+    shine = nodes.new("ShaderNodeEmission")
+    shine.inputs[0].default_value = (0.49, 1, 0.82, 1)
+    shine.inputs[1].default_value = 3.0
+    mix = nodes.new("ShaderNodeMixShader")
+    mix.inputs[0].default_value = 0.23
+    links.new(clear.outputs[0], mix.inputs[1])
+    links.new(shine.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], nodes.get("Material Output").inputs[0])
+    for n in range(-4, 5):
+        crv = bpy.data.curves.new("Breeze", "CURVE")
+        crv.dimensions = "3D"
+        crv.resolution_u = 32
+        crv.bevel_depth = [0.024, 0.046, 0.017, 0.024, 0.064, 0.019, 0.016, 0.045, 0.02][n + 4]
+        crv.bevel_resolution = 3
+        crv.materials.append(glow)
+        spline = crv.splines.new("BEZIER")
+        pts = [
+            (-20, 17, 7.8 + n * 0.54),
+            (-10, 11, 5.6 + n * 0.38),
+            (-3.9, 9, 0.85 + n * 0.24),
+            (-2.01, 6.1, 0.71 + n * 0.226),
+            (-1.67, 1.8, 0.74 + n * 0.226),
+            (-1.27, -2, 0.79 + n * 0.23),
+            (0.65, -5, 1.68 + n * 0.24),
+            (6.1, -7, 4.96 + n * 0.36),
+            (12.3, -9, 4.98 + n * 0.42),
+            (19, -10, 8.85 + n * 0.6),
+        ]
+        spline.bezier_points.add(len(pts) - 1)
+        for i, (pt, xyz) in enumerate(zip(spline.bezier_points, pts)):
+            # Specify projected heights then run the curves through the open side of the damper.
+            x, y, h = xyz
+            pt.co = (x, y, (h - 0.32 * y) / 0.947)
+            pt.handle_left_type = pt.handle_right_type = "AUTO"
+            if 2 <= i <= 5:
+                dx, dy, dh = [(0.9, -1, -0.16), (0.23, -1, 0), (0.1, -1, 0.012), (0.38, -1, 0.085)][
+                    i - 2
+                ]
+                delta = Vector((dx, dy, (dh - 0.32 * dy) / 0.947))
+                pt.handle_left_type = pt.handle_right_type = "FREE"
+                pt.handle_left = pt.co - delta
+                pt.handle_right = pt.co + delta
+            pt.radius = [0.07, 0.6, 0.75, 1, 1, 1, 1.2, 1.16, 0.65, 0][i]
+        obj = bpy.data.objects.new("Streamline", crv)
+        obj.visible_shadow = False
+        scene.collection.objects.link(obj)
 
 
-if __name__ == '__main__':
-    base = '/Users/julienmoysens/Library/CloudStorage/OneDrive-Personal/Dev/Homey-Open-AIR/assets/images'
-    print("Generating app store images...")
-    generate_image(250, 175, f'{base}/small.png')
-    generate_image(500, 350, f'{base}/large.png')
-    generate_image(1000, 700, f'{base}/xlarge.png')
-    print("Done!")
+if __name__ == "__main__":
+    with TemporaryDirectory() as work:
+        assemble(Path(work))
+    airflow()
+    for name, width in [("small", 250), ("large", 500), ("xlarge", 1000)]:
+        scene.render.resolution_x = width
+        scene.render.resolution_y = width * 7 // 10
+        scene.render.filepath = str(
+            Path(__file__).resolve().parent / "assets" / "images" / (name + ".png")
+        )
+        bpy.ops.render.render(write_still=True)
