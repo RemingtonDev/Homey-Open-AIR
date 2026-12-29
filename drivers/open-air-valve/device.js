@@ -248,9 +248,9 @@ class OpenAirValveDevice extends Homey.Device {
   _scheduleDiscoveryRecovery(client) {
     if (this._destroyed || !client.connected || this._valveReady || this._discoveryTimer) return;
     const attempts = this._discoveryAttempts || 0;
-    if (attempts >= 3) {
+    if (attempts >= ESPHOME.DISCOVERY_RETRIES) {
       this._journal('discovery_gave_up', { attempts });
-      this.setUnavailable('Valve discovery incomplete after 3 retries; reconnect or repair device')
+      this.setUnavailable(`Valve discovery incomplete after ${attempts} retries. Reconnect or repair the device.`)
         .catch(this.error.bind(this));
       return;
     }
@@ -258,7 +258,7 @@ class OpenAirValveDevice extends Homey.Device {
       this._discoveryTimer = null;
       if (this._destroyed || this.client !== client || !client.connected || this._valveReady) return;
       this._discoveryAttempts = attempts + 1;
-      this.log(`Retrying incomplete valve discovery (${this._discoveryAttempts}/3)`);
+      this.log(`Retrying incomplete valve discovery (${this._discoveryAttempts}/${ESPHOME.DISCOVERY_RETRIES})`);
       this._journal('discovery_retry', { attempt: this._discoveryAttempts });
       try { await this.reconnect({ recovery: true }); }
       catch (error) { this.error('Valve discovery retry failed:', error); }

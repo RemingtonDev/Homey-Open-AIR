@@ -53,9 +53,9 @@ As a proud owner of an Open AIR Mini and starting to fiddle with Homey, I wanted
 
 ## Compatibility
 
-The app retries lost connections and devices that are offline at startup. It waits 5, 10, 20 and 40 seconds between attempts, then about a minute. If authentication fails, check the key or password in Repair. The app retries those failures about every five minutes.
+The app retries lost connections and devices that are offline at startup. It waits 5, 10, 20 and 40 seconds between attempts, then about a minute. The delay resets once the connection stays up for a minute. If authentication fails, check the key or password in Repair. The app retries those failures about every five minutes.
 
-A valve becomes available once it has reported a usable position and the app can control it. A connected valve with incomplete discovery still has three discovery retries. Failed commands are never replayed.
+A valve becomes available once the app can control it and has received a usable position. The Mini needs a fan control. If discovery is incomplete on an established connection, the app retries discovery up to three times. Failed commands are never replayed.
 
 **Tested with:**
 

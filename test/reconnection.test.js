@@ -73,6 +73,8 @@ afterEach(() => {
 
 test('outage beyond 10 failures, bounded journal, successful new command and backoff reset', async t => {
   const clock = timers(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   const api = mockTransport(t);
   const observed = [];
   diagnostics.setSink(line => observed.push(line));
@@ -108,6 +110,7 @@ test('outage beyond 10 failures, bounded journal, successful new command and bac
   assert.deepEqual(api.sent, []);
   await d.openValve();
   assert.deepEqual(api.sent, [[2, { position: 1 }]]);
+  now += 60000; // The recovered connection has stayed up for a minute.
   d.client.adapter.emit('disconnected');
   assert.equal(await clock.fire(), 5000);
   await d.onUninit();
@@ -267,6 +270,79 @@ test('failed or cancelled legacy handshakes never start a ping interval', async 
   }
 });
 
+test('a flapping connection backs off until it stays connected for a minute', async t => {
+  const clock = timers(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const api = mockTransport(t);
+  api.response = { success: true };
+  api.entities = [fan];
+  const d = deviceFor(Mini);
+  const observed = [];
+  diagnostics.setSink(line => observed.push(line));
+  await d._initializeClient();
+  await tick();
+  observed.length = 0; // setSink also delivers earlier journal entries.
+  for (let i = 0; i < 50; i++) {
+    now += 3000;
+    d.client.adapter.emit('disconnected');
+    const ms = await clock.fire();
+    if (i < 4) assert.equal(ms, 5000 * 2 ** i);
+    else assert.ok(ms >= 55000 && ms <= 65000);
+  }
+  assert.ok(observed.length < 160, 'limit the journal during rapid disconnects');
+  now += 60000;
+  d.client.adapter.emit('disconnected');
+  assert.equal(await clock.fire(), 5000);
+  await d.onUninit();
+  assert.equal(clock.pending.size, 0);
+});
+
+test('Mini retries incomplete discovery only three times and accepts a late fan', async t => {
+  const clock = timers(t);
+  const api = mockTransport(t);
+  api.response = { success: true };
+  api.entities = [humidity];
+  const d = deviceFor(Mini);
+  await d._initializeClient();
+  await tick();
+  for (const delay of [15000, 30000, 45000]) {
+    assert.equal(d.available, false);
+    assert.equal(await clock.fire(), delay);
+  }
+  assert.equal(clock.pending.size, 0);
+  assert.equal(d.available, false);
+  d.client.adapter.emit('entityDiscovered', fan);
+  await tick();
+  assert.equal(d.available, true);
+  d.client.adapter.emit('disconnected');
+  await clock.fire();
+  api.entities = [fan];
+  assert.equal(await clock.fire(), 15000);
+  assert.equal(d.available, true);
+  assert.deepEqual(api.sent, []);
+  await d.onUninit();
+  assert.equal(clock.pending.size, 0);
+});
+
+test('Mini discovery stops on a dropped link, repair, shutdown or deletion', async t => {
+  const clock = timers(t);
+  const api = mockTransport(t);
+  api.response = { success: true };
+  for (const stop of ['onUninit', 'onDeleted']) {
+    const d = deviceFor(Mini);
+    await d._initializeClient();
+    await tick();
+    assert.equal(clock.pending.size, 1);
+    d.client.adapter.emit('disconnected');
+    assert.equal(await clock.fire(), 5000);
+    await d.reconnect();
+    assert.equal(clock.pending.size, 1);
+    await d[stop]();
+    assert.equal(clock.pending.size, 0);
+  }
+});
+
 test('a replaced Mini startup failure cannot overwrite the replacement', async t => {
   const clock = timers(t);
   const api = mockTransport(t);
@@ -304,7 +380,8 @@ test('only connected valves retry discovery, a network drop cancels discovery', 
   assert.equal(d.available, false);
   d.client.adapter.emit('disconnected');
   api.entities = [valve];
-  assert.equal(await clock.fire(), 5000);
+  // The link dropped immediately after two retries, so backoff continues.
+  assert.equal(await clock.fire(), 20000);
   assert.equal(d.available, true);
   assert.equal(clock.pending.size, 0);
   await d.onDeleted();
@@ -342,6 +419,7 @@ test('a late Mini fan restores availability without using stale humidity or send
   d.client.emit('entityDiscovered', fan);
   await tick();
   assert.equal(d.available, true);
+  assert.equal(clock.pending.size, 0);
   const queued = controls.dim(0.7);
   d.client.adapter.emit('disconnected');
   await assert.rejects(queued, /not_connected/);

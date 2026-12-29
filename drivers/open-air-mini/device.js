@@ -126,13 +126,17 @@ class OpenAirMiniDevice extends Homey.Device {
       this.entityKeys = createEntityKeys();
       this._invalidateHumidityReadings();
       const entities = client.getEntities();
-      if (!entities.some(entity => entity.type === 'fan')) unavailable('errors.no_fan_entity');
+      if (!entities.some(entity => entity.type === 'fan')) {
+        unavailable('errors.no_fan_entity');
+        this._scheduleFanDiscovery(client);
+      }
       discover(entities);
       enqueue(() => this._fixCorruptedDimValue());
     });
     client.on('disconnected', () => {
       if (!current()) return;
       epoch++;
+      this._clearDiscoveryTimer();
       this._invalidateHumidityReadings();
       this._cancelPendingDim?.();
       unavailable('errors.reconnecting');
@@ -152,6 +156,26 @@ class OpenAirMiniDevice extends Homey.Device {
     } catch (error) {
       if (current()) this.error('Failed to connect:', error);
     }
+  }
+
+  _clearDiscoveryTimer() {
+    clearTimeout(this._discoveryTimer);
+    this._discoveryTimer = null;
+  }
+
+  // An established connection can deliver sensors without ever listing the
+  // fan. Allow late discovery, then retry on the same schedule as the Valve.
+  _scheduleFanDiscovery(client) {
+    const attempts = this._discoveryAttempts || 0;
+    if (this._discoveryTimer || attempts >= ESPHOME.DISCOVERY_RETRIES) return;
+    this._discoveryTimer = setTimeout(async () => {
+      this._discoveryTimer = null;
+      if (this._destroyed || this.client !== client || !client.connected || this.entityKeys.fan !== null) return;
+      this._discoveryAttempts = attempts + 1;
+      this.log(`Retrying fan discovery (${this._discoveryAttempts}/${ESPHOME.DISCOVERY_RETRIES})`);
+      try { await this.reconnect({ recovery: true }); }
+      catch (error) { this.error('Fan discovery retry failed:', error); }
+    }, ESPHOME.CONNECTION_TIMEOUT_MS * (attempts + 1));
   }
 
   /**
@@ -193,6 +217,8 @@ class OpenAirMiniDevice extends Homey.Device {
 
     // Map fan entity (special case — not a sensor)
     if (type === 'fan') {
+      this._clearDiscoveryTimer();
+      this._discoveryAttempts = 0;
       this.entityKeys.fan = key;
       this.entityKeys.fanSpeedLevels = entity.config?.supportedSpeedLevels
         || entity.config?.supportedSpeedCount
@@ -562,10 +588,16 @@ class OpenAirMiniDevice extends Homey.Device {
   /**
    * Reconnect to the device (used after repair)
    */
-  async reconnect() {
+  async reconnect({ recovery = false } = {}) {
+    this._clearDiscoveryTimer();
     this.log('Reconnecting to device...');
 
-    this._stopAutoCurve();
+    // Keep the existing auto-curve schedule on discovery retries. Restarting
+    // it would trigger an immediate extra fan-speed calculation.
+    if (!recovery) {
+      this._discoveryAttempts = 0;
+      this._stopAutoCurve();
+    }
     this._invalidateHumidityReadings();
     this._cancelPendingDim?.();
 
@@ -578,8 +610,9 @@ class OpenAirMiniDevice extends Homey.Device {
     this.entityKeys = createEntityKeys();
     this._slotTitleFlags = {};
 
+    if (this._destroyed) return;
     await this._initializeClient();
-    this._initAutoCurve();
+    if (!recovery && !this._destroyed) this._initAutoCurve();
   }
 
   /**
@@ -604,6 +637,7 @@ class OpenAirMiniDevice extends Homey.Device {
   async onDeleted() {
     this.log('Device deleted, cleaning up...');
     this._destroyed = true;
+    this._clearDiscoveryTimer();
 
     this._stopAutoCurve();
 
@@ -621,6 +655,7 @@ class OpenAirMiniDevice extends Homey.Device {
   async onUninit() {
     this.log('Device uninit, cleaning up...');
     this._destroyed = true;
+    this._clearDiscoveryTimer();
 
     this._stopAutoCurve();
 
